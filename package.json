@@ -54,7 +54,7 @@
     "@rollup/plugin-terser": "^1.1.0",
     "@rollup/plugin-typescript": "^12.3.1",
     "@types/tampermonkey": "^5.5.0",
-    "@vitest/coverage-v8": "^5.1.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "@vitest/ui": "^5.0.5",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
