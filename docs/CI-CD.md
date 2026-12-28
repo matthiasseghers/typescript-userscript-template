@@ -64,7 +64,7 @@ A re-release of an old tag verifies the triggering commit on `main`, then builds
    - **none**: re-release an existing tag; leave **tag** empty for the latest tag, or enter a specific tag such as `v0.1.0`
 5. Click **Run workflow**.
 
-The verify job runs first. It checks the triggering commit against `main`, installs dependencies, audits production dependencies, runs lint/format/type/grant/version/duplicate checks, runs tests with coverage, and builds the userscript. Any failure stops the release.
+The verify job runs first. It checks the triggering commit against `main`, installs dependencies, audits production dependencies, runs lint/format/type/grant/duplicate checks, runs tests with coverage, and builds the userscript (including the generated-version check). Any failure stops the release.
 
 The release job also validates that `package.json`'s `repository.url` points to the current repository. For a new version, it uses `npm version` to update `package.json` and `package-lock.json`, commits the bump, and pushes with `git push origin HEAD:main`. If `main` moved after verification, Git rejects the non-fast-forward push rather than overwriting newer work; run the workflow again from the updated `main`.
 
