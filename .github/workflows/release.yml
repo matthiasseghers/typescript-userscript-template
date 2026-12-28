@@ -63,8 +63,8 @@ jobs:
       - name: Lint, format, and type-check
         run: npm run lint && npm run lint:scripts && npm run format:check && npm run type-check
 
-      - name: Check grants, version sync, and duplicates
-        run: npm run check-grants && npm run check-version-sync && npm run check-duplicates
+      - name: Check grants and duplicates
+        run: npm run check-grants && npm run check-duplicates
 
       - name: Run tests with coverage
         run: npm run test:coverage
@@ -141,9 +141,9 @@ jobs:
             exit 1
           fi
 
-          CURRENT=$(node -p "require('./meta.json').version")
+          CURRENT=$(node -p "require('./package.json').version")
           if ! printf '%s' "$CURRENT" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
-            echo "ERROR: Invalid meta.json version: $CURRENT"
+            echo "ERROR: Invalid package.json version: $CURRENT"
             exit 1
           fi
 
@@ -165,11 +165,11 @@ jobs:
             console.log('v' + v.join('.'));
           ")
           VERSION_NUMBER="${NEW_VERSION#v}"
-          node scripts/set-version.js "$VERSION_NUMBER"
+          npm version "$VERSION_NUMBER" --no-git-tag-version
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add meta.json package.json package-lock.json
+          git add package.json package-lock.json
           git commit -m "chore: bump version to $NEW_VERSION"
           # A non-fast-forward rejection protects main if it moved after verify.
           git push origin HEAD:main
@@ -191,13 +191,13 @@ jobs:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
           TAG_VERSION="${TAG#v}"
-          FILE_VERSION=$(node -p "require('./meta.json').version")
+          FILE_VERSION=$(node -p "require('./package.json').version")
           if [ "$TAG_VERSION" != "$FILE_VERSION" ]; then
-            echo "ERROR: Version mismatch: tag is v${TAG_VERSION} but meta.json has ${FILE_VERSION}"
-            echo "   Re-releasing a tag requires meta.json at that tag to match it."
+            echo "ERROR: Version mismatch: tag is v${TAG_VERSION} but package.json has ${FILE_VERSION}"
+            echo "   Re-releasing a tag requires package.json at that tag to match it."
             exit 1
           fi
-          echo "Tag v${TAG_VERSION} matches meta.json (${FILE_VERSION})"
+          echo "Tag v${TAG_VERSION} matches package.json (${FILE_VERSION})"
 
       - name: Install dependencies
         run: npm ci

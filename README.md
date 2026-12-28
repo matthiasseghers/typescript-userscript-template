@@ -51,8 +51,8 @@ Running `npm run setup` launches an interactive wizard that configures the templ
 
 - Asks for your userscript name, description, author, GitHub username, and repository name
 - Confirms your inputs before making any changes — restarts if anything looks wrong
-- Patches `package.json`, `meta.json`, `package-lock.json`, and `README.md` with your details
-- Resets `meta.json`, `package.json`, and `package-lock.json` to version `0.1.0` so your project starts its own version line
+- Patches `package.json`, `meta.json`, and `README.md` with your details
+- Resets `package.json` to `0.1.0`; `npm install` synchronizes `package-lock.json`, and the build injects that version into the userscript metadata
 - Deletes any `v*` tags inherited from the template (relevant when cloning with history)
 - Asks whether to keep a `templateProvenance` record in `package.json` — the template version you started from, used as the "since" marker when adopting template updates later
 - Runs `npm install` automatically
@@ -80,9 +80,7 @@ After setup completes, everything is configured and ready to go.
 │   └── TROUBLESHOOTING.md    # Common problems and fixes
 ├── scripts/
 │   ├── setup.js               # One-time setup wizard (self-deletes after running)
-│   ├── set-version.js         # Updates all project version files together
-│   ├── version-utils.js       # Shared version and project-root helpers
-│   ├── check-version-sync.js  # Verifies all project version fields agree
+│   ├── check-built-version.js # Verifies the built userscript uses package.json's version
 │   ├── check-grants.js        # Validates GM API grants in meta.json
 │   └── audit-gate.js          # Gates the security workflow's npm audit
 ├── src/
@@ -127,7 +125,6 @@ Edit `meta.json` to customize your userscript metadata:
 {
   "name": "My TypeScript Userscript",
   "namespace": "https://github.com/yourusername",
-  "version": "0.1.0",
   "description": "A userscript built with TypeScript",
   "author": "Your Name",
   "match": [
@@ -147,7 +144,7 @@ Edit `meta.json` to customize your userscript metadata:
 - `grant`: GM API permissions your script needs
 - `run-at`: When to run the script (`document-start`, `document-end`, or `document-idle`)
 - `connect`: (Optional) Domains allowed for `GM_xmlhttpRequest` cross-origin requests. Only add if you use `GM_xmlhttpRequest`. Example: `["api.example.com", "cdn.example.org"]`
-- `version`: **This is your userscript version** - what users see in Tampermonkey. The Release workflow bumps it automatically (see [docs/CI-CD.md](docs/CI-CD.md)); it starts at `0.1.0` after setup.
+- **Version:** stored only in `package.json`; Rollup injects it into the generated userscript. The Release workflow bumps it automatically (see [docs/CI-CD.md](docs/CI-CD.md)); it starts at `0.1.0` after setup.
 
 ### 3. Build Your Userscript
 
@@ -185,13 +182,13 @@ The full `GM_*` API is typed via `@types/tampermonkey` — autocomplete as you t
 
 ## Versioning
 
-The userscript version in `meta.json`, npm package version in `package.json`, and both version fields in `package-lock.json` stay synchronized. CI and `npm run validate` enforce this. Use `npm run set-version -- 1.2.3` to update all version files together; normal releases should use the gated Release workflow. The version starts at `0.1.0` after setup.
+`package.json` is the single source of truth for the project version. npm updates the corresponding root version fields in `package-lock.json`, and Rollup injects the package version into the generated userscript metadata. The build checks that the generated `@version` matches `package.json`. The version starts at `0.1.0` after setup.
 
 In this template repository, releases demonstrate the pipeline using the bundled example script — a fork's releases look exactly the same, with your own script.
 
 ## CI/CD
 
-Three GitHub Actions workflows ship with the template: **CI** (audit, lint, test, coverage thresholds, version checks, and build on every push/PR), **Security** (CodeQL, Semgrep, npm audit — push/PR and weekly), and **Release** (manual, verifies the triggering commit on `main`, synchronizes versions, tags, builds, and publishes a GitHub Release). Full details and recovery: [docs/CI-CD.md](docs/CI-CD.md).
+Three GitHub Actions workflows ship with the template: **CI** (audit, lint, test, coverage thresholds, and build metadata validation on every push/PR), **Security** (CodeQL, Semgrep, npm audit — push/PR and weekly), and **Release** (manual, verifies the triggering commit on `main`, bumps the package version, tags, builds, and publishes a GitHub Release). Full details and recovery: [docs/CI-CD.md](docs/CI-CD.md).
 
 ## Updating from Template
 

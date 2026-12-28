@@ -36,9 +36,9 @@ jobs:
         run: |
           node -e "
             const fs = require('fs');
-            const meta = JSON.parse(fs.readFileSync('meta.json', 'utf8'));
-            meta.version = '4.2.0';
-            fs.writeFileSync('meta.json', JSON.stringify(meta, null, 2) + '\n');
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            pkg.version = '4.2.0';
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
           "
           git tag v9.9.9
 
@@ -52,13 +52,11 @@ jobs:
           test ! -f MIGRATION_GUIDE.md || { echo 'FAIL: MIGRATION_GUIDE.md should be removed'; exit 1; }
           test ! -f tests/setup.test.ts || { echo 'FAIL: tests/setup.test.ts should be removed'; exit 1; }
           test ! -f .github/workflows/setup-wizard-check.yml || { echo 'FAIL: .github/workflows/setup-wizard-check.yml should be removed'; exit 1; }
-          test -f scripts/set-version.js || { echo 'FAIL: scripts/set-version.js must survive setup'; exit 1; }
-          test -f scripts/check-version-sync.js || { echo 'FAIL: scripts/check-version-sync.js must survive setup'; exit 1; }
-          test -f scripts/version-utils.js || { echo 'FAIL: scripts/version-utils.js must survive setup'; exit 1; }
+          test -f scripts/check-built-version.js || { echo 'FAIL: scripts/check-built-version.js must survive setup'; exit 1; }
           test -f scripts/check-grants.js || { echo 'FAIL: scripts/check-grants.js must survive setup'; exit 1; }
-          grep -q '"version": "0.1.0"' meta.json || { echo 'FAIL: meta.json version should be reset to 0.1.0'; exit 1; }
           grep -q '"version": "0.1.0"' package.json || { echo 'FAIL: package.json version should be reset to 0.1.0'; exit 1; }
-          grep -q '"version": "0.1.0"' package-lock.json || { echo 'FAIL: package-lock.json version should be reset to 0.1.0'; exit 1; }
+          grep -q '"version": "0.1.0"' package-lock.json || { echo 'FAIL: npm install should synchronize package-lock.json'; exit 1; }
+          node -e "const meta = require('./meta.json'); if (Object.hasOwn(meta, 'version')) { console.error('FAIL: meta.json must not define a version'); process.exit(1); }"
           grep -q 'My Script' README.md || { echo 'FAIL: README should be stamped with the userscript name'; exit 1; }
           if grep -q '{{' README.md; then echo 'FAIL: README placeholders should be replaced'; exit 1; fi
           [ -z "$(git tag -l 'v*')" ] || { echo 'FAIL: inherited v* tags should be deleted'; exit 1; }
@@ -79,9 +77,6 @@ jobs:
 
       - name: Build userscript
         run: npm run build
-
-      - name: Verify version files remain synchronized
-        run: npm run check-version-sync
 
       - name: Verify build output
         run: test -f dist/userscript.user.js

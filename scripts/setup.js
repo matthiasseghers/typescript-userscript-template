@@ -96,8 +96,8 @@ function removeInheritedTags() {
 try {
   const { name, description, author, username, repo } = await collectInputs();
 
-  // The inherited meta.json version is the template release this project forked from.
-  const templateVersion = JSON.parse(fs.readFileSync('meta.json', 'utf8')).version;
+  // Capture the template release before resetting this project's own version.
+  const templateVersion = JSON.parse(fs.readFileSync('package.json', 'utf8')).version;
 
   const keepProvenance =
     (await ask('\nKeep a record of the template version you started from in package.json? (Y/n): '))
@@ -133,25 +133,8 @@ try {
   meta.description = description;
   meta.author = author;
   meta.namespace = `https://github.com/${username}`;
-  meta.version = '0.1.0';
   fs.writeFileSync('meta.json', JSON.stringify(meta, null, 2) + '\n');
-  console.log('  updated meta.json (version reset to 0.1.0)');
-
-  const lockPath = 'package-lock.json';
-  try {
-    const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
-    lock.name = repo;
-    lock.version = '0.1.0';
-    if (lock.packages?.['']) {
-      lock.packages[''].name = repo;
-      lock.packages[''].version = '0.1.0';
-    }
-    fs.writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n');
-    console.log('  updated package-lock.json (name and version)');
-  } catch (err) {
-    if (err.code !== 'ENOENT') throw err;
-    console.log('  package-lock.json not found; skipping lockfile update');
-  }
+  console.log('  updated meta.json');
 
   const readmeTemplate = fs.readFileSync('scripts/README.template.md', 'utf8');
   const readme = readmeTemplate
@@ -175,7 +158,7 @@ try {
     }
   }
 
-  // Self-delete setup scaffolding only — version and validation scripts stay (release tooling)
+  // Self-delete setup scaffolding only — build validation stays
   if (fs.existsSync('scripts/README.template.md')) {
     fs.rmSync('scripts/README.template.md');
   }

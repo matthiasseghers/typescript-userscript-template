@@ -1,7 +1,6 @@
 {
   "name": "My TypeScript Userscript",
   "namespace": "https://github.com/yourusername",
-  "version": "0.1.0",
   "description": "A userscript built with TypeScript",
   "author": "Your Name",
   "match": [

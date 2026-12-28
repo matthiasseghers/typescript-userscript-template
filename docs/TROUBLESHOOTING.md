@@ -25,4 +25,4 @@
 
 ### Release failed
 - The Release workflow bumps, tags, builds, and publishes in a single run — if a later step failed after the bump, re-run it with bump type `none` to re-release the existing tag
-- Check that `meta.json`'s version matches the tag you are releasing
+- Check that `package.json`'s version matches the tag you are releasing

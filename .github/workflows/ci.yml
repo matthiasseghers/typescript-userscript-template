@@ -47,9 +47,6 @@ jobs:
       - name: Check GM API grants
         run: npm run check-grants
 
-      - name: Check version files are in sync
-        run: npm run check-version-sync
-
       - name: Check duplicate code
         run: npm run check-duplicates
 
@@ -92,21 +89,21 @@ jobs:
 
       - name: Validate version is not lower than main
         run: |
-          CHANGED=$(git diff origin/main...HEAD -- meta.json | grep '"version"' | wc -l)
+          CHANGED=$(git diff origin/main...HEAD -- package.json | grep '"version"' | wc -l)
           if [ "$CHANGED" -eq 0 ]; then
             echo "Version unchanged in this PR, nothing to check"
             exit 0
           fi
 
-          PR_VER=$(node -p "require('./meta.json').version")
-          MAIN_VER=$(git show origin/main:meta.json | node -p "JSON.parse(require('fs').readFileSync('/dev/stdin','utf8')).version")
+          PR_VER=$(node -p "require('./package.json').version")
+          MAIN_VER=$(git show origin/main:package.json | node -p "JSON.parse(require('fs').readFileSync('/dev/stdin','utf8')).version")
 
           echo "main: $MAIN_VER"
           echo "PR:   $PR_VER"
 
           if [ "$(printf '%s\n' "$PR_VER" "$MAIN_VER" | sort -V | head -n1)" = "$PR_VER" ] && [ "$PR_VER" != "$MAIN_VER" ]; then
-            echo "ERROR: Version regression: PR version ($PR_VER) is lower than main ($MAIN_VER)"
-            echo "   Do not manually edit the version. Use the Release workflow (bump input) instead."
+            echo "ERROR: Version regression: package.json version ($PR_VER) is lower than main ($MAIN_VER)"
+            echo "   Do not lower the package version. Use the Release workflow (bump input) instead."
             exit 1
           fi
 

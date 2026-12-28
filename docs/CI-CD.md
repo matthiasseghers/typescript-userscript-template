@@ -31,9 +31,7 @@ How the template's GitHub Actions workflows fit together, how to cut a release, 
 
 ## Versioning
 
-The userscript version in `meta.json`, npm package version in `package.json`, and both version fields in `package-lock.json` must stay synchronized. CI and `npm run validate` enforce this with `npm run check-version-sync`.
-
-Use `npm run set-version -- 1.2.3` to update all version files together. For normal releases, use the Release workflow instead.
+`package.json` is the single source of truth for the project version. npm keeps the root version fields in `package-lock.json` synchronized, and Rollup injects the package version into the generated userscript metadata. The production build checks that the generated `@version` matches `package.json`; `meta.json` contains userscript configuration, not a separately maintained version.
 
 ## How it fits together
 
@@ -41,7 +39,7 @@ Use `npm run set-version -- 1.2.3` to update all version files together. For nor
 Manual Release (bump: patch/minor/major)
   → verify triggering commit on main
   → run CI checks (including production audit and coverage)
-  → update meta.json + package.json + package-lock.json
+  → npm version updates package.json + package-lock.json
   → commit to main (push is rejected if main moved)
   → create vX.Y.Z tag
   → build from tag and publish GitHub Release
@@ -52,7 +50,7 @@ Manual Release (bump: none[, tag: vX.Y.Z])
   → build that tag and create/update its GitHub Release
 ```
 
-A re-release of an old tag verifies the triggering commit on `main`, then builds the selected historical tag. **The historical tag's own code is not re-run through the verify job.** The tag must exist and its `meta.json` version must match the tag.
+A re-release of an old tag verifies the triggering commit on `main`, then builds the selected historical tag. **The historical tag's own code is not re-run through the verify job.** The tag must exist and its `package.json` version must match the tag.
 
 ## Creating a Release
 
@@ -68,7 +66,7 @@ A re-release of an old tag verifies the triggering commit on `main`, then builds
 
 The verify job runs first. It checks the triggering commit against `main`, installs dependencies, audits production dependencies, runs lint/format/type/grant/version/duplicate checks, runs tests with coverage, and builds the userscript. Any failure stops the release.
 
-The release job also validates that `package.json`'s `repository.url` points to the current repository. For a new version, it updates all three version files, commits the bump, and pushes with `git push origin HEAD:main`. If `main` moved after verification, Git rejects the non-fast-forward push rather than overwriting newer work; run the workflow again from the updated `main`.
+The release job also validates that `package.json`'s `repository.url` points to the current repository. For a new version, it uses `npm version` to update `package.json` and `package-lock.json`, commits the bump, and pushes with `git push origin HEAD:main`. If `main` moved after verification, Git rejects the non-fast-forward push rather than overwriting newer work; run the workflow again from the updated `main`.
 
 ## CLI
 

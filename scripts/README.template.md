@@ -12,10 +12,9 @@ https://github.com/{{userRepo}}/releases/latest/download/userscript.user.js
 
 ## Configuration
 
-Edit `meta.json` to configure your userscript metadata before your first release:
+Edit `meta.json` to configure your userscript metadata before your first release. The version is maintained in `package.json` and injected during the build:
 
 - **name** — display name shown in your userscript manager
-- **version** — managed automatically by the Release workflow
 - **match** — URL patterns where the script runs (e.g. `https://example.com/*`)
 - **grant** — GM APIs your script uses (e.g. `GM_setValue`, `GM_xmlhttpRequest`)
 
@@ -46,9 +45,9 @@ Run `npm run check-grants` after adding any new `GM_*` or `GM.*` API calls. It s
 ## CI/CD & Releases
 
 1. Go to **Actions → Release** and select a bump type: patch, minor, or major (or `none` to re-release the latest tag)
-2. The workflow bumps `meta.json`, commits, pushes the `v*` tag, builds the userscript, and creates a GitHub Release with the artifact attached
+2. The workflow bumps `package.json` (and its lockfile), commits, pushes the `v*` tag, builds the userscript with the matching metadata version, and creates a GitHub Release with the artifact attached
 
-Prefer the terminal? Bump `meta.json` yourself, commit, and push a matching `v*` tag — the workflow validates it and publishes. A tag whose version does not match `meta.json` fails the release.
+Prefer the terminal? Use the Release workflow to bump the version. A tag whose version does not match `package.json` fails the release.
 
 Your version starts at `0.1.0`. If you kept the `templateProvenance` record during setup, `package.json` notes which template version this project started from — see the template repository's README for how to adopt template updates.
 
