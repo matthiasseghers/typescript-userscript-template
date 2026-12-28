@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * Gates `npm audit` results: fails on any high/critical vulnerability that is
- * that is not covered by a current, documented exception.
+ * Gates `npm audit` results: fails on any high/critical vulnerability.
  *
  * Usage: npm audit --audit-level=high --json > npm-audit.json && node scripts/audit-gate.js
  */
@@ -49,4 +48,4 @@ if (findings.length > 0) {
   process.exit(1);
 }
 
-console.log('npm audit: no unignored high/critical vulnerabilities');
+console.log('npm audit: no high/critical vulnerabilities');
