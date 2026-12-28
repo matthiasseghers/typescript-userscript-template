@@ -73,6 +73,7 @@ function fixturePackageJson() {
     {
       name: 'typescript-userscript-template',
       version: '4.2.0',
+      projectMode: 'template',
       description: 'A template for building userscripts with TypeScript',
       type: 'module',
       scripts: {
@@ -225,6 +226,7 @@ describe('setup.js', () => {
   it('should remove the userscript key and patch identity', () => {
     const pkg = readTmpJson('package.json');
     expect(pkg.userscript).toBeUndefined();
+    expect(pkg.projectMode).toBe('userscript');
     expect(pkg.name).toBe('my-script');
     expect(pkg.repository.url).toBe('https://github.com/testuser/my-script');
     expect(pkg.scripts.setup).toBeUndefined();
