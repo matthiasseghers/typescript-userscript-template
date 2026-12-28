@@ -28,7 +28,7 @@ permissions:
 # New releases from main share one version line and must not race. Different
 # tags (including independent recovery runs) can release concurrently.
 concurrency:
-  group: release-${{ github.event.inputs.tag || github.ref }}
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -166,6 +166,18 @@ jobs:
           echo "mode_source=$MODE_SOURCE" >> "$GITHUB_OUTPUT"
           echo "action=$ACTION" >> "$GITHUB_OUTPUT"
           echo "version=$TAG_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Validate repository.url
+        env:
+          MODE: ${{ steps.release.outputs.mode }}
+        run: |
+          PACKAGE_REPO_URL=$(node -p "require('./package.json').repository?.url ?? ''")
+          CURRENT_REPO="$GITHUB_REPOSITORY"
+          if [ -n "$PACKAGE_REPO_URL" ] && [[ "$PACKAGE_REPO_URL" != *"$CURRENT_REPO"* ]]; then
+            echo "::error::package.json repository.url ($PACKAGE_REPO_URL) does not point at this repository ($CURRENT_REPO)."
+            exit 1
+          fi
+          echo "repository.url OK ($PACKAGE_REPO_URL)"
 
       - name: Show detected release mode
         env:
