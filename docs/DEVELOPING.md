@@ -2,7 +2,7 @@
 
 Day-to-day development guide for a project created from this template: writing code, testing, building, customizing, and installing your script.
 
-**Prerequisite:** Node.js 22.12.0 or newer. CI tests the minimum supported version (22.12.0) and the current supported major lines (24 and 26).
+**Prerequisite:** Node.js 22.13.0 or newer. CI tests the minimum supported version (22.13.0) and the current supported major lines (24 and 26).
 
 ## Development workflow
 
