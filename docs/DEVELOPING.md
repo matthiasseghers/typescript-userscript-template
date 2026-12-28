@@ -200,8 +200,10 @@ The template includes ESLint and Prettier:
 | `npm run check-duplicates` | Detect duplicated code (jscpd, 5% threshold) |
 | **Validation** | |
 | `npm run check-grants` | Validate GM API grants |
+| `npm run check-version-sync` | Ensure meta.json, package.json, and package-lock.json versions agree |
 | **Advisory link check** | Checks `README.md` with Lychee in a separate GitHub Actions job; it is not part of `npm run validate`. |
-| `npm run validate` | Run all checks including tests (recommended before committing) |
+| `npm run set-version -- 1.2.3` | Update all project version files together |
+| `npm run validate` | Run all checks including tests and version synchronization (recommended before committing) |
 
 ## Installing your build
 

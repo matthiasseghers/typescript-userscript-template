@@ -112,6 +112,7 @@ try {
 
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   pkg.name = repo;
+  pkg.version = '0.1.0';
   pkg.description = description;
   pkg.author = author;
   pkg.repository.url = `https://github.com/${userRepo}`;
@@ -136,6 +137,19 @@ try {
   fs.writeFileSync('meta.json', JSON.stringify(meta, null, 2) + '\n');
   console.log('  updated meta.json (version reset to 0.1.0)');
 
+  const lockPath = 'package-lock.json';
+  if (fs.existsSync(lockPath)) {
+    const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
+    lock.name = repo;
+    lock.version = '0.1.0';
+    if (lock.packages?.['']) {
+      lock.packages[''].name = repo;
+      lock.packages[''].version = '0.1.0';
+    }
+    fs.writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n');
+    console.log('  updated package-lock.json (name and version)');
+  }
+
   const readmeTemplate = fs.readFileSync('scripts/README.template.md', 'utf8');
   const readme = readmeTemplate
     .replaceAll('{{name}}', name)
@@ -158,7 +172,7 @@ try {
     }
   }
 
-  // Self-delete setup scaffolding only — update-meta-version.js stays (release tooling)
+  // Self-delete setup scaffolding only — version and validation scripts stay (release tooling)
   if (fs.existsSync('scripts/README.template.md')) {
     fs.rmSync('scripts/README.template.md');
   }
