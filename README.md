@@ -52,6 +52,7 @@ Running `npm run setup` launches an interactive wizard that configures the templ
 - Asks for your userscript name, description, author, GitHub username, and repository name
 - Confirms your inputs before making any changes — restarts if anything looks wrong
 - Patches `package.json`, `meta.json`, and `README.md` with your details
+- Changes `package.json` `projectMode` from `template` to `userscript`
 - Resets `package.json` to `0.1.0`; `npm install` synchronizes `package-lock.json`, and the build injects that version into the userscript metadata
 - Deletes any `v*` tags inherited from the template (relevant when cloning with history)
 - Asks whether to keep a `templateProvenance` record in `package.json` — the template version you started from, used as the "since" marker when adopting template updates later
@@ -69,7 +70,7 @@ After setup completes, everything is configured and ready to go.
 │   ├── workflows/
 │   │   ├── ci.yml            # Continuous integration (lint, test, build)
 │   │   ├── security.yml      # Security scanning (CodeQL, npm audit, Semgrep)
-│   │   └── release.yml       # Bumps version, tags, builds, publishes GitHub Release
+│   │   └── release.yml       # Detects project mode, tags, builds/publishes the matching release
 │   └── dependabot.yml        # Weekly dependency updates
 ├── .husky/                   # Git hooks (run validate before commits)
 │   └── pre-commit
@@ -184,11 +185,11 @@ The full `GM_*` API is typed via `@types/tampermonkey` — autocomplete as you t
 
 `package.json` is the single source of truth for the project version. npm updates the corresponding root version fields in `package-lock.json`, and Rollup injects the package version into the generated userscript metadata. The build checks that the generated `@version` matches `package.json`. The version starts at `0.1.0` after setup.
 
-In this template repository, releases demonstrate the pipeline using the bundled example script — a fork's releases look exactly the same, with your own script.
+The separate `projectMode` property in `package.json` determines the release type: this repository is `template` mode, while the setup wizard switches a generated project to `userscript` mode. The release workflow detects this automatically; mode is never a release input.
 
 ## CI/CD
 
-Three GitHub Actions workflows ship with the template: **CI** (audit, lint, test, coverage thresholds, and build metadata validation on every push/PR), **Security** (CodeQL, Semgrep, npm audit — push/PR and weekly), and **Release** (manual, verifies the triggering commit on `main`, bumps the package version, tags, builds, and publishes a GitHub Release). Full details and recovery: [docs/CI-CD.md](docs/CI-CD.md).
+Three GitHub Actions workflows ship with the template: **CI** (audit, lint, test, coverage thresholds, and build metadata validation on every push/PR), **Security** (CodeQL, Semgrep, npm audit — push/PR and weekly), and **Release** (manual version bumps, automatic version-tag releases, and recovery of existing tags). Release mode is detected from `package.json`: template mode publishes the template source; userscript mode builds and attaches the userscript. Ordinary branch pushes never publish releases. Full details, recovery behaviour, and the release flow diagram: [docs/CI-CD.md](docs/CI-CD.md).
 
 ## Updating from Template
 
