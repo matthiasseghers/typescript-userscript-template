@@ -112,6 +112,7 @@ try {
 
   const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
   pkg.name = repo;
+  pkg.projectMode = 'userscript';
   pkg.version = '0.1.0';
   pkg.description = description;
   pkg.author = author;
