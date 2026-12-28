@@ -102,7 +102,7 @@ After setup completes, everything is configured and ready to go.
 ├── eslint.config.js          # ESLint configuration
 ├── .jscpd.json               # Duplicate code detection configuration
 ├── .prettierrc               # Prettier configuration
-├── .markdown-link-check.json # Link check configuration
+├── .lychee.toml               # Advisory link check configuration
 ├── SECURITY.md               # Security policy
 └── LICENSE                   # MIT License
 ```
