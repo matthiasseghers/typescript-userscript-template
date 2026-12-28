@@ -2,6 +2,8 @@
 
 Day-to-day development guide for a project created from this template: writing code, testing, building, customizing, and installing your script.
 
+**Prerequisite:** Node.js 22.12.0 or newer. CI tests the minimum supported version (22.12.0) and the current supported major lines (24 and 26).
+
 ## Development workflow
 
 1. **Write TypeScript code** in the `src/` directory
@@ -21,8 +23,8 @@ Day-to-day development guide for a project created from this template: writing c
    ```bash
    npm run lint              # Check TypeScript files
    npm run lint:fix          # Auto-fix TypeScript files
-   npm run lint:scripts      # Check JavaScript files in scripts/
-   npm run lint:scripts:fix  # Auto-fix JavaScript files
+   npm run lint:scripts      # Check scripts/ JavaScript and rollup.config.js
+   npm run lint:scripts:fix  # Auto-fix scripts/ JavaScript and rollup.config.js
    npm run format            # Format code with Prettier
    ```
 
@@ -181,7 +183,7 @@ The template includes ESLint and Prettier:
 | **Build** | |
 | `npm run build` | Build the userscript for production (no sourcemaps) |
 | `npm run dev` | Watch mode for development (with inline sourcemaps) |
-| `npm run watch` | Watch mode (alias of dev) |
+| `npm run watch` | Rollup watch mode using the default build settings (without the development sourcemap setting) |
 | **Testing** | |
 | `npm test` | Run tests once |
 | `npm run test:watch` | Watch mode for tests |
@@ -190,8 +192,8 @@ The template includes ESLint and Prettier:
 | **Code Quality** | |
 | `npm run lint` | Check TypeScript files for linting errors |
 | `npm run lint:fix` | Auto-fix TypeScript linting errors |
-| `npm run lint:scripts` | Check JavaScript files in scripts/ |
-| `npm run lint:scripts:fix` | Auto-fix JavaScript linting errors |
+| `npm run lint:scripts` | Check JavaScript files in scripts/ and `rollup.config.js` |
+| `npm run lint:scripts:fix` | Auto-fix JavaScript linting errors in scripts/ and `rollup.config.js` |
 | `npm run format` | Format code with Prettier |
 | `npm run format:check` | Check if code is formatted |
 | `npm run type-check` | Run TypeScript type checking (includes unused code detection) |
