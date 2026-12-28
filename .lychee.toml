@@ -7,7 +7,7 @@ accept = ["200", "429"]
 exclude = [
   "matthiasseghers",
   "%3Cyourusername%3E",
-  '^https://img\\.shields\\.io',
-  '^https://badge\\.fury\\.io',
-  '^https://www\\.greasespot\\.net',
+  '^https://img\.shields\.io',
+  '^https://badge\.fury\.io',
+  '^https://www\.greasespot\.net',
 ]
