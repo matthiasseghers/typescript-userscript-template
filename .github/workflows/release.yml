@@ -1,20 +1,23 @@
 name: Release
+run-name: Release ${{ github.ref_name }} (${{ github.event_name }})
 
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
     inputs:
       bump:
-        description: 'Version bump to apply before releasing (none = re-release an existing tag)'
+        description: 'Version bump for a new release. Ignored when an existing tag is supplied below.'
         required: true
         type: choice
         options:
-          - none
           - patch
           - minor
           - major
-        default: 'none'
+        default: patch
       tag:
-        description: 'Existing tag to re-release, e.g. v0.1.0 (only with bump: none; empty = latest tag)'
+        description: 'Existing tag to recover (for example v1.2.3). Leave empty to create a new release.'
         required: false
         type: string
         default: ''
@@ -22,66 +25,23 @@ on:
 permissions:
   contents: read
 
-# Serialize releases so bump commits and tags cannot race.
+# New releases from main share one version line and must not race. Different
+# tags (including independent recovery runs) can release concurrently.
 concurrency:
-  group: release
+  group: release-${{ github.event.inputs.tag || github.ref }}
   cancel-in-progress: false
 
 jobs:
-  # Verify the triggering commit before publishing. For bump: none, this gates
-  # the manual run on main; the selected historical tag is built later.
-  verify:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Require a commit contained in main
-        run: |
-          git fetch origin main
-          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "ERROR: $GITHUB_SHA is not contained in main."
-            echo "   Run releases from the main branch."
-            exit 1
-          fi
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Audit production dependencies
-        run: npm audit --omit=dev --audit-level=high
-
-      - name: Lint, format, and type-check
-        run: npm run lint && npm run lint:scripts && npm run format:check && npm run type-check
-
-      - name: Check grants and duplicates
-        run: npm run check-grants && npm run check-duplicates
-
-      - name: Run tests with coverage
-        run: npm run test:coverage
-
-      - name: Build userscript
-        run: npm run build
-
   release:
-    needs: verify
     runs-on: ubuntu-latest
     permissions:
       contents: write
 
     steps:
-      - name: Checkout code
+      - name: Checkout workflow source
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.ref }}
           fetch-depth: 0
           token: ${{ secrets.GITHUB_TOKEN }}
 
@@ -91,136 +51,206 @@ jobs:
           node-version: '24'
           cache: 'npm'
 
-      - name: Validate repository.url
-        run: |
-          PACKAGE_REPO_URL=$(node -p "require('./package.json').repository?.url ?? ''")
-          CURRENT_REPO="${{ github.repository }}"
-          if [ -n "$PACKAGE_REPO_URL" ] && [[ "$PACKAGE_REPO_URL" != *"$CURRENT_REPO"* ]]; then
-            echo "ERROR: package.json repository.url ($PACKAGE_REPO_URL) does not point at this repository ($CURRENT_REPO)."
-            echo "   Update repository.url before releasing."
-            exit 1
-          fi
-          echo "repository.url OK ($PACKAGE_REPO_URL)"
-
-      - name: Resolve tag (and bump version when requested)
-        id: tag
+      - name: Resolve release tag and project mode
+        id: release
         env:
-          BUMP: ${{ github.event.inputs.bump }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
           INPUT_TAG: ${{ github.event.inputs.tag }}
+          BUMP: ${{ github.event.inputs.bump }}
         run: |
-          if [ "$BUMP" != "none" ] && [ -n "$INPUT_TAG" ]; then
-            echo "ERROR: 'tag' only applies with bump: none."
-            exit 1
-          fi
+          set -euo pipefail
 
-          if [ "$BUMP" = "none" ]; then
-            if [ -n "$INPUT_TAG" ]; then
-              TAG="$INPUT_TAG"
-              if ! printf '%s' "$TAG" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
-                echo "ERROR: tag must look like v1.2.3 (got: $TAG)."
-                exit 1
-              fi
-              if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
-                echo "ERROR: tag $TAG does not exist."
-                exit 1
-              fi
-            else
-              TAG=$(git tag --sort=-version:refname | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | head -1 || true)
-            fi
-            if [ -z "$TAG" ]; then
-              echo "ERROR: No matching release tags found. Use bump: patch/minor/major to create the first release."
+          ACTION="new"
+          if [ "$EVENT_NAME" = "push" ]; then
+            TAG="$REF_NAME"
+            ACTION="tag-push"
+          elif [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+            ACTION="recovery"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            TAG="$REF_NAME"
+            ACTION="recovery"
+          else
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "::error::Start a new release from main. To recover an existing release, provide its tag."
               exit 1
             fi
-            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-            echo "bumped=false" >> "$GITHUB_OUTPUT"
-            exit 0
+            TAG=""
           fi
 
-          if ! printf '%s' "$BUMP" | grep -Eq '^(patch|minor|major)$'; then
-            echo "ERROR: Unsupported bump type: $BUMP"
-            exit 1
-          fi
-
-          CURRENT=$(node -p "require('./package.json').version")
-          if ! printf '%s' "$CURRENT" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
-            echo "ERROR: Invalid package.json version: $CURRENT"
-            exit 1
-          fi
-
-          LATEST=$(git tag --sort=-version:refname | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | head -1 || true)
-          if [ -n "$LATEST" ]; then
-            LATEST_VER="${LATEST#v}"
-            if [ "$(printf '%s\n' "$CURRENT" "$LATEST_VER" | sort -V | head -n1)" = "$CURRENT" ] && [ "$CURRENT" != "$LATEST_VER" ]; then
-              echo "ERROR: package.json version ($CURRENT) is behind latest tag ($LATEST)."
-              echo "   Align the version before creating a new release."
+          if [ "$ACTION" != "new" ]; then
+            if ! printf '%s' "$TAG" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+              echo "::error::Release tag must use vMAJOR.MINOR.PATCH (received: $TAG)."
               exit 1
             fi
+            git fetch origin "refs/tags/$TAG:refs/tags/$TAG" 2>/dev/null || true
+            if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+              echo "::error::Tag $TAG does not exist. Existing-tag recovery never creates or moves tags."
+              exit 1
+            fi
+            git checkout --detach "$TAG"
+          else
+            MODE=$(node -p "require('./package.json').projectMode ?? ''")
+            if [ "$MODE" != "template" ] && [ "$MODE" != "userscript" ]; then
+              echo "::error::package.json must define projectMode as template or userscript."
+              exit 1
+            fi
+
+            CURRENT=$(node -p "require('./package.json').version")
+            if ! printf '%s' "$CURRENT" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+              echo "::error::Invalid package.json version: $CURRENT"
+              exit 1
+            fi
+            if ! printf '%s' "$BUMP" | grep -Eq '^(patch|minor|major)$'; then
+              echo "::error::Choose patch, minor, or major for a new release."
+              exit 1
+            fi
+
+            NEW_VERSION=$(node -e "
+              const v = '$CURRENT'.split('.').map(Number);
+              if ('$BUMP' === 'major') { v[0]++; v[1] = 0; v[2] = 0; }
+              else if ('$BUMP' === 'minor') { v[1]++; v[2] = 0; }
+              else { v[2]++; }
+              console.log('v' + v.join('.'));
+            ")
+            TAG="$NEW_VERSION"
+            if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+              echo "::error::Tag $TAG already exists. Use the existing-tag recovery input instead."
+              exit 1
+            fi
+
+            npm version "${NEW_VERSION#v}" --no-git-tag-version
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add package.json package-lock.json
+            git commit -m "chore: bump version to $TAG"
+            # A normal non-fast-forward push protects newer work on main.
+            git push origin HEAD:main
+            git tag "$TAG"
+            git push origin "$TAG"
+            # The GITHUB_TOKEN does not start a second workflow for this tag
+            # push, so this run continues through the shared release pipeline.
+            git checkout --detach "$TAG"
           fi
 
-          NEW_VERSION=$(node -e "
-            const v = '$CURRENT'.split('.').map(Number);
-            if ('$BUMP' === 'major') { v[0]++; v[1] = 0; v[2] = 0; }
-            else if ('$BUMP' === 'minor') { v[1]++; v[2] = 0; }
-            else { v[2]++; }
-            console.log('v' + v.join('.'));
-          ")
-          VERSION_NUMBER="${NEW_VERSION#v}"
-          npm version "$VERSION_NUMBER" --no-git-tag-version
-
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add package.json package-lock.json
-          git commit -m "chore: bump version to $NEW_VERSION"
-          # A non-fast-forward rejection protects main if it moved after verify.
-          git push origin HEAD:main
-          git tag "$NEW_VERSION"
-          git push origin "$NEW_VERSION"
-
-          echo "tag=$NEW_VERSION" >> "$GITHUB_OUTPUT"
-          echo "bumped=true" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout tag (re-release path)
-        if: steps.tag.outputs.bumped == 'false'
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ steps.tag.outputs.tag }}
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Validate tag matches meta.json
-        env:
-          TAG: ${{ steps.tag.outputs.tag }}
-        run: |
           TAG_VERSION="${TAG#v}"
           FILE_VERSION=$(node -p "require('./package.json').version")
           if [ "$TAG_VERSION" != "$FILE_VERSION" ]; then
-            echo "ERROR: Version mismatch: tag is v${TAG_VERSION} but package.json has ${FILE_VERSION}"
-            echo "   Re-releasing a tag requires package.json at that tag to match it."
+            echo "::error::Tag $TAG does not match package.json version $FILE_VERSION at that tag."
             exit 1
           fi
-          echo "Tag v${TAG_VERSION} matches package.json (${FILE_VERSION})"
+
+          MODE=$(node -p "require('./package.json').projectMode ?? ''")
+          MODE_SOURCE="package.json"
+          if [ -z "$MODE" ]; then
+            # Before projectMode existed, the release workflow always built a
+            # userscript. Preserve that historical behaviour for old tags.
+            MODE="userscript"
+            MODE_SOURCE="legacy fallback (projectMode absent; historical releases were userscripts)"
+          fi
+          if [ "$MODE" != "template" ] && [ "$MODE" != "userscript" ]; then
+            echo "::error::Unsupported projectMode '$MODE' in the tagged commit."
+            exit 1
+          fi
+
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$TAG" origin/main; then
+            echo "::error::Tag $TAG does not point to a commit contained in main."
+            exit 1
+          fi
+
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "mode_source=$MODE_SOURCE" >> "$GITHUB_OUTPUT"
+          echo "action=$ACTION" >> "$GITHUB_OUTPUT"
+          echo "version=$TAG_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Show detected release mode
+        env:
+          MODE: ${{ steps.release.outputs.mode }}
+          MODE_SOURCE: ${{ steps.release.outputs.mode_source }}
+          TAG: ${{ steps.release.outputs.tag }}
+          ACTION: ${{ steps.release.outputs.action }}
+        run: |
+          {
+            echo "## Release configuration"
+            echo
+            echo "- **Project mode:** `$MODE`"
+            echo "- **Mode source:** $MODE_SOURCE"
+            echo "- **Tag:** `$TAG`"
+            echo "- **Path:** $ACTION"
+            echo
+            if [ "$MODE" = "template" ]; then
+              echo "This run publishes a template source release. It does not attach a built userscript."
+            else
+              echo "This run builds and attaches the userscript artifact."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build userscript
-        run: npm run build
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
-        with:
-          tag_name: ${{ steps.tag.outputs.tag }}
-          files: dist/userscript.user.js
-          generate_release_notes: true
-          draft: false
-          prerelease: false
-
-      - name: Summary
-        env:
-          TAG: ${{ steps.tag.outputs.tag }}
-          BUMP: ${{ github.event.inputs.bump }}
+      - name: Run release validation
         run: |
-          echo "### Release created" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Tag: $TAG" >> "$GITHUB_STEP_SUMMARY"
-          echo "Bump: $BUMP" >> "$GITHUB_STEP_SUMMARY"
-          echo "Trigger: ${{ github.event_name }}" >> "$GITHUB_STEP_SUMMARY"
+          npm audit --omit=dev --audit-level=high
+          npm run lint
+          npm run lint:scripts
+          npm run format:check
+          npm run type-check
+          npm run check-grants
+          npm run check-duplicates
+          npm run test:coverage
+          npm run build
+
+      - name: Create or complete GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.release.outputs.tag }}
+          MODE: ${{ steps.release.outputs.mode }}
+        run: |
+          set -euo pipefail
+
+          RELEASE_ID=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n 1 || true)
+
+          if [ -z "$RELEASE_ID" ]; then
+            gh release create "$TAG" --title "$TAG" --generate-notes
+            RELEASE_ID=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+              --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n 1)
+          fi
+
+          if [ "$MODE" = "userscript" ]; then
+            ASSET_EXISTS=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?per_page=100" \
+              --jq '[.[] | select(.name == "userscript.user.js")] | length')
+            if [ "$ASSET_EXISTS" = "0" ]; then
+              gh release upload "$TAG" dist/userscript.user.js
+            else
+              echo "userscript.user.js already exists; leaving the published asset untouched."
+            fi
+          fi
+
+          IS_DRAFT=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq '.draft')
+          if [ "$IS_DRAFT" = "true" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -F draft=false >/dev/null
+          fi
+
+      - name: Release summary
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          MODE: ${{ steps.release.outputs.mode }}
+          ACTION: ${{ steps.release.outputs.action }}
+        run: |
+          {
+            echo "## Release complete"
+            echo
+            echo "- **Mode:** $MODE"
+            echo "- **Tag:** $TAG"
+            echo "- **Path:** $ACTION"
+            if [ "$MODE" = "template" ]; then
+              echo "- **Published:** template source release"
+            else
+              echo "- **Published:** userscript release asset"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
