@@ -201,7 +201,7 @@ The template includes ESLint and Prettier:
 | **Validation** | |
 | `npm run check-grants` | Validate GM API grants |
 | **Advisory link check** | Checks `README.md` with Lychee in a separate GitHub Actions job; it is not part of `npm run validate`. |
-| `npm run validate` | Run all checks including tests and version synchronization (recommended before committing) |
+| `npm run validate` | Run all checks including tests and built-metadata validation (recommended before committing) |
 
 ## Installing your build
 
