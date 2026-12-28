@@ -6,10 +6,10 @@ How the template's GitHub Actions workflows fit together, how to cut a release, 
 
 **`.github/workflows/ci.yml`** - Continuous Integration:
 - Runs on every push and pull request
-- **Dependency audit** (fails on high/critical vulnerabilities)
+- **Production dependency audit** (`npm audit --omit=dev`, fails on high/critical vulnerabilities)
 - Linting, formatting, type checking (TypeScript + scripts)
 - **Runs test suite to catch bugs**
-- Grant validation and markdown link checks (advisory — link failures never block the build)
+- Grant validation; README markdown link checks run in a separate advisory job (link failures never block the workflow)
 - **Coverage thresholds enforced** — `npm run test:coverage` must meet 80% minimums
 - **Post-setup job** — runs the real setup wizard and asserts the post-setup state
 - Builds the project to ensure everything works
@@ -17,9 +17,10 @@ How the template's GitHub Actions workflows fit together, how to cut a release, 
 
 **`.github/workflows/security.yml`** - Security Scanning:
 - Runs on push/PR and weekly schedule
+- **Full dependency audit** (`npm audit` across development and production dependencies), with an explicit advisory exception gate
 - **CodeQL analysis** for JavaScript/TypeScript security vulnerabilities (public repositories only — private forks will see this job skipped)
 - **Semgrep scanning** for XSS and JavaScript-specific security issues
-- Reports findings to GitHub Security tab
+- CodeQL uploads analysis to GitHub code scanning for public repositories; Semgrep findings are reported in its job logs
 
 **`.github/workflows/release.yml`** - Release:
 - **Triggered automatically** when a `v*` tag is pushed
@@ -78,7 +79,7 @@ https://github.com/user/repo/releases/latest/download/userscript.user.js
 
 ## Re-releasing or recovering a failed release
 
-If the release step failed after the bump (e.g. a flaky runner or build error), the tag is already in place — you don't need to bump again. Re-run **Actions → Release → Run workflow** with bump type `none` to re-release the existing tag.
+The bump path pushes the version commit and tag before dependency installation, building, and GitHub Release creation. If a later step fails, the commit and tag may already exist even though no GitHub Release was published. Fix the underlying problem, then re-run **Actions → Release → Run workflow** with bump type `none` to build and publish the existing tag; do not bump the version again.
 
 ## Removing CI/CD
 
