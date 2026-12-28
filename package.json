@@ -1,6 +1,6 @@
 {
   "name": "typescript-userscript-template",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "A template for building userscripts with TypeScript",
   "type": "module",
   "engines": {
@@ -23,9 +23,11 @@
     "check-grants": "node scripts/check-grants.js",
     "check-duplicates": "jscpd",
     "type-check": "tsc --project tsconfig.test.json",
-    "validate": "npm run lint && npm run lint:scripts && npm run format:check && npm run type-check && npm run test && npm run check-grants && npm run check-duplicates && npm run build",
+    "validate": "npm run lint && npm run lint:scripts && npm run format:check && npm run type-check && npm run test && npm run check-grants && npm run check-version-sync && npm run check-duplicates && npm run build",
     "prepare": "husky || true",
-    "setup": "node scripts/setup.js"
+    "setup": "node scripts/setup.js",
+    "set-version": "node scripts/set-version.js",
+    "check-version-sync": "node scripts/check-version-sync.js"
   },
   "keywords": [
     "userscript",

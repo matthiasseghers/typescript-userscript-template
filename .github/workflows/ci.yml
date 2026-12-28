@@ -47,6 +47,9 @@ jobs:
       - name: Check GM API grants
         run: npm run check-grants
 
+      - name: Check version files are in sync
+        run: npm run check-version-sync
+
       - name: Check duplicate code
         run: npm run check-duplicates
 
