@@ -15,9 +15,9 @@ if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version ?? '')) {
 if (Object.hasOwn(metadata, 'version')) {
   throw new Error('Remove version from meta.json; package.json is the single source of truth.');
 }
-const hasVersion = output.split(/\r?\n/).some(
-  (line) => line.trim().replace(/\s+/g, ' ') === '// @version ' + version
-);
+const hasVersion = output
+  .split(/\r?\n/)
+  .some((line) => line.trim().replace(/\s+/g, ' ') === '// @version ' + version);
 if (!hasVersion) {
   throw new Error('Built userscript @version does not match package.json (' + version + ').');
 }
