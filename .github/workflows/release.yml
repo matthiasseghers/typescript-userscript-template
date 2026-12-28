@@ -151,7 +151,7 @@ jobs:
           if [ -n "$LATEST" ]; then
             LATEST_VER="${LATEST#v}"
             if [ "$(printf '%s\n' "$CURRENT" "$LATEST_VER" | sort -V | head -n1)" = "$CURRENT" ] && [ "$CURRENT" != "$LATEST_VER" ]; then
-              echo "ERROR: meta.json version ($CURRENT) is behind latest tag ($LATEST)."
+              echo "ERROR: package.json version ($CURRENT) is behind latest tag ($LATEST)."
               echo "   Align the version before creating a new release."
               exit 1
             fi
