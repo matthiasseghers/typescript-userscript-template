@@ -15,7 +15,7 @@ A template for building userscripts with TypeScript: modular, type-safe, tested 
 - **Modern tooling** — ESLint, Prettier, Husky, and GitHub Actions already wired up.
 - **Tree-shaking** — unused code is stripped out, so importing libraries doesn't bloat the userscript.
 - **Maintainability** — clear structure plus types means you can come back months later and still understand what you wrote.
-- **Userscript metadata** — injected from `meta.json`, so your script's name, version, and permissions live in one place.
+- **Userscript metadata** — injected from `meta.json`; the script's version comes from `package.json` so it has one source of truth.
 
 ## Installation
 
