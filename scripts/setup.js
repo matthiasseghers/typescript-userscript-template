@@ -138,7 +138,7 @@ try {
   console.log('  updated meta.json (version reset to 0.1.0)');
 
   const lockPath = 'package-lock.json';
-  if (fs.existsSync(lockPath)) {
+  try {
     const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
     lock.name = repo;
     lock.version = '0.1.0';
@@ -148,6 +148,9 @@ try {
     }
     fs.writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n');
     console.log('  updated package-lock.json (name and version)');
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+    console.log('  package-lock.json not found; skipping lockfile update');
   }
 
   const readmeTemplate = fs.readFileSync('scripts/README.template.md', 'utf8');
