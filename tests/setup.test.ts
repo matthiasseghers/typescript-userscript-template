@@ -150,7 +150,10 @@ function setupFixtures() {
 
   // Copy the real scripts so we test the actual code
   fs.copyFileSync(SETUP_SCRIPT, path.join(tmpDir, 'scripts', 'setup.js'));
-  fs.copyFileSync(path.join(SCRIPTS_DIR, 'check-built-version.js'), path.join(tmpDir, 'scripts', 'check-built-version.js'));
+  fs.copyFileSync(
+    path.join(SCRIPTS_DIR, 'check-built-version.js'),
+    path.join(tmpDir, 'scripts', 'check-built-version.js')
+  );
 }
 
 function runSetup(answers: string[]) {
