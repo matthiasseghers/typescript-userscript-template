@@ -218,7 +218,7 @@ describe('setup.js', () => {
   it('should reset package.json and leave userscript metadata version to the build', () => {
     const meta = readTmpJson('meta.json');
     const pkg = readTmpJson('package.json');
-    expect(Object.hasOwn(meta, 'version')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(meta, 'version')).toBe(false);
     expect(pkg.version).toBe('0.1.0');
   });
 
@@ -264,6 +264,6 @@ describe('setup.js provenance opt-out', () => {
 
   it('should not add a version field to meta.json', () => {
     const meta = readTmpJson('meta.json');
-    expect(Object.hasOwn(meta, 'version')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(meta, 'version')).toBe(false);
   });
 });
