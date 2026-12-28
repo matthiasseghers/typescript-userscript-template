@@ -4,7 +4,7 @@
   "description": "A template for building userscripts with TypeScript",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "build": "rollup -c --environment BUILD:production",
@@ -16,8 +16,8 @@
     "test:coverage": "vitest run --coverage",
     "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\"",
     "lint:fix": "eslint \"src/**/*.ts\" \"tests/**/*.ts\" --fix",
-    "lint:scripts": "eslint \"scripts/**/*.js\"",
-    "lint:scripts:fix": "eslint \"scripts/**/*.js\" --fix",
+    "lint:scripts": "eslint \"scripts/**/*.js\" \"rollup.config.js\"",
+    "lint:scripts:fix": "eslint \"scripts/**/*.js\" \"rollup.config.js\" --fix",
     "format": "prettier --write \"src/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\"",
     "check-grants": "node scripts/check-grants.js",
