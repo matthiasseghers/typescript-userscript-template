@@ -4,7 +4,7 @@
   "description": "A template for building userscripts with TypeScript",
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.13.0"
   },
   "scripts": {
     "build": "rollup -c --environment BUILD:production",
