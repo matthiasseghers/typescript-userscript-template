@@ -94,7 +94,7 @@ git push origin v1.2.3
 
 The workflow checks out that tag, verifies that its version matches `package.json`, reads `projectMode` from the tagged commit, and runs the shared pipeline. It never changes the version or moves the tag.
 
-Pushing an ordinary branch commit does not publish a release.
+Pushing an ordinary branch commit does not publish a release. Historical tags created before this tag-push trigger was added should be recovered with the manual existing-tag input; pushing an old tag does not retroactively add a trigger to the workflow file stored in that tag.
 
 ### 3. Recover or complete an existing tag
 
