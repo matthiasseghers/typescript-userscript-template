@@ -19,13 +19,17 @@ A template for building userscripts with TypeScript: modular, type-safe, tested 
 
 ## Installation
 
-Download the latest built userscript from the [GitHub Releases](https://github.com/matthiasseghers/typescript-userscript-template/releases/latest) page and install it in your userscript manager.
+This repository is a **template**, not a prebuilt userscript distribution. Create a repository with **Use this template**, clone it, and run `npm run setup` to configure your own userscript project.
 
-*(After running setup, your releases live at `https://github.com/<your-username>/<your-repo>/releases/latest`.)*
+After setup, you can install the latest published userscript from your project's **Releases** page:
 
-> **Note:** `dist/` is gitignored — builds are attached as release artifacts, not committed to the repo.
+```text
+https://github.com/<your-username>/<your-repo>/releases/latest/download/userscript.user.js
+```
 
-Prefer to build it yourself? Clone the repo, run `npm install && npm run build`, and install `dist/userscript.user.js` — see [docs/DEVELOPING.md](docs/DEVELOPING.md).
+The template repository's own releases contain template source snapshots; they do not include a built userscript. You can also build your configured project locally with `npm install && npm run build` and install `dist/userscript.user.js` — see [docs/DEVELOPING.md](docs/DEVELOPING.md).
+
+> **Note:** `dist/` is gitignored — userscript builds are attached to releases in projects created from this template, not committed to the repo.
 
 ## Using This Template
 
