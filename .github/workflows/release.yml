@@ -85,11 +85,9 @@ jobs:
               echo "::error::Release tag must use vMAJOR.MINOR.PATCH (received: $TAG)."
               exit 1
             fi
-            git fetch origin "refs/tags/$TAG:refs/tags/$TAG" 2>/dev/null || true
-            if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
-              echo "::error::Tag $TAG does not exist. Existing-tag recovery never creates or moves tags."
-              exit 1
-            fi
+            # Refresh the local tag from the remote. Do not ignore fetch errors:
+            # recovery must never proceed against a stale or guessed ref.
+            git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
             git checkout --detach "$TAG"
           else
             MODE=$(node -p "require('./package.json').projectMode ?? ''")
@@ -103,25 +101,30 @@ jobs:
               echo "::error::Invalid package.json version: $CURRENT"
               exit 1
             fi
+
+            LATEST_TAG=$(git tag --sort=-version:refname | grep -E '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' | head -n 1 || true)
+            if [ -n "$LATEST_TAG" ]; then
+              LATEST_VERSION="${LATEST_TAG#v}"
+              OLDEST=$(printf '%s\n' "$CURRENT" "$LATEST_VERSION" | sort -V | head -n 1)
+              if [ "$CURRENT" != "$LATEST_VERSION" ] && [ "$OLDEST" = "$CURRENT" ]; then
+                echo "::error::package.json version ($CURRENT) is behind the latest tag ($LATEST_TAG). Align the version before releasing."
+                exit 1
+              fi
+            fi
+
             if ! printf '%s' "$BUMP" | grep -Eq '^(patch|minor|major)$'; then
               echo "::error::Choose patch, minor, or major for a new release."
               exit 1
             fi
 
-            NEW_VERSION=$(node -e "
-              const v = '$CURRENT'.split('.').map(Number);
-              if ('$BUMP' === 'major') { v[0]++; v[1] = 0; v[2] = 0; }
-              else if ('$BUMP' === 'minor') { v[1]++; v[2] = 0; }
-              else { v[2]++; }
-              console.log('v' + v.join('.'));
-            ")
-            TAG="$NEW_VERSION"
+            npm version "$BUMP" --no-git-tag-version
+            VERSION=$(node -p "require('./package.json').version")
+            TAG="v$VERSION"
             if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
               echo "::error::Tag $TAG already exists. Use the existing-tag recovery input instead."
               exit 1
             fi
 
-            npm version "${NEW_VERSION#v}" --no-git-tag-version
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add package.json package-lock.json
@@ -130,8 +133,7 @@ jobs:
             git push origin HEAD:main
             git tag "$TAG"
             git push origin "$TAG"
-            # The GITHUB_TOKEN does not start a second workflow for this tag
-            # push, so this run continues through the shared release pipeline.
+            # GITHUB_TOKEN does not start a second workflow for this tag push.
             git checkout --detach "$TAG"
           fi
 
@@ -145,8 +147,7 @@ jobs:
           MODE=$(node -p "require('./package.json').projectMode ?? ''")
           MODE_SOURCE="package.json"
           if [ -z "$MODE" ]; then
-            # Before projectMode existed, the release workflow always built a
-            # userscript. Preserve that historical behaviour for old tags.
+            # Historical releases were userscripts before projectMode existed.
             MODE="userscript"
             MODE_SOURCE="legacy fallback (projectMode absent; historical releases were userscripts)"
           fi
@@ -168,8 +169,6 @@ jobs:
           echo "version=$TAG_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Validate repository.url
-        env:
-          MODE: ${{ steps.release.outputs.mode }}
         run: |
           PACKAGE_REPO_URL=$(node -p "require('./package.json').repository?.url ?? ''")
           CURRENT_REPO="$GITHUB_REPOSITORY"
@@ -195,7 +194,7 @@ jobs:
             echo "- **Path:** $ACTION"
             echo
             if [ "$MODE" = "template" ]; then
-              echo "This run publishes a template source release. It does not attach a built userscript."
+              echo "This run publishes a template source release. It does not build or attach a userscript."
             else
               echo "This run builds and attaches the userscript artifact."
             fi
@@ -206,6 +205,7 @@ jobs:
 
       - name: Run release validation
         run: |
+          set -euo pipefail
           npm audit --omit=dev --audit-level=high
           npm run lint
           npm run lint:scripts
@@ -214,7 +214,10 @@ jobs:
           npm run check-grants
           npm run check-duplicates
           npm run test:coverage
-          npm run build
+
+      - name: Build userscript
+        if: steps.release.outputs.mode == 'userscript'
+        run: npm run build
 
       - name: Create or complete GitHub Release
         env:
@@ -261,7 +264,7 @@ jobs:
             echo "- **Tag:** $TAG"
             echo "- **Path:** $ACTION"
             if [ "$MODE" = "template" ]; then
-              echo "- **Published:** template source release"
+              echo "- **Published:** template source release (no userscript build)"
             else
               echo "- **Published:** userscript release asset"
             fi
