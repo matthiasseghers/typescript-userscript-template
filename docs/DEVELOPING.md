@@ -55,7 +55,7 @@ describe('utils', () => {
 });
 ```
 
-The template repository's `MIGRATION_GUIDE.md` has more testing examples.
+For more examples, browse the test files in [`tests/`](../tests/). The template-only `MIGRATION_GUIDE.md` is removed by the setup wizard.
 
 ### Example: Basic Structure
 
