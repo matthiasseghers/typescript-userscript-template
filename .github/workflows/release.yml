@@ -220,6 +220,7 @@ jobs:
         run: npm run build
 
       - name: Create or complete GitHub Release
+        id: publish
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.release.outputs.tag }}
@@ -241,6 +242,7 @@ jobs:
               --jq '[.[] | select(.name == "userscript.user.js")] | length')
             if [ "$ASSET_EXISTS" = "0" ]; then
               gh release upload "$TAG" dist/userscript.user.js
+              ASSET_ADDED=true
             else
               echo "userscript.user.js already exists; leaving the published asset untouched."
             fi
@@ -248,7 +250,14 @@ jobs:
 
           IS_DRAFT=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq '.draft')
           if [ "$IS_DRAFT" = "true" ]; then
+            WAS_DRAFT=true
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" -F draft=false >/dev/null
+          fi
+
+          if [ "$RELEASE_CREATED" = "true" ] || [ "$ASSET_ADDED" = "true" ] || [ "$WAS_DRAFT" = "true" ]; then
+            echo "state=created-or-completed" >> "$GITHUB_OUTPUT"
+          else
+            echo "state=already-complete-no-changes" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Release summary
@@ -256,6 +265,7 @@ jobs:
           TAG: ${{ steps.release.outputs.tag }}
           MODE: ${{ steps.release.outputs.mode }}
           ACTION: ${{ steps.release.outputs.action }}
+          STATE: ${{ steps.publish.outputs.state }}
         run: |
           {
             echo "## Release complete"
@@ -263,6 +273,11 @@ jobs:
             echo "- **Mode:** $MODE"
             echo "- **Tag:** $TAG"
             echo "- **Path:** $ACTION"
+            if [ "$STATE" = "already-complete-no-changes" ]; then
+              echo "- **Result:** already released; no changes were needed"
+            else
+              echo "- **Result:** release created or missing items completed"
+            fi
             if [ "$MODE" = "template" ]; then
               echo "- **Published:** template source release (no userscript build)"
             else
