@@ -24,8 +24,8 @@
 - Use `npm run lint:fix` and `npm run format` to auto-fix issues.
 
 ### Release failed
-- **Before a tag exists:** fix the underlying issue and start a new release from **Actions → Release → Run workflow** on `main). Choose patch, minor, or major. If the version commit was already pushed and the tag exists, do not bump again.
-- **After a tag exists:** recover it by running **Actions → Release → Run workflow** from `main) and entering the exact existing tag in **Existing tag to recover**. The workflow rebuilds that tagged commit, never moves the tag, creates a missing GitHub Release, adds only a missing userscript asset, and publishes an existing draft.
+- **Before a tag exists:** fix the underlying issue and start a new release from **Actions → Release → Run workflow** on `main`. Choose patch, minor, or major. If the version commit was already pushed and the tag exists, do not bump again.
+- **After a tag exists:** recover it by running **Actions → Release → Run workflow** from `main` and entering the exact existing tag in **Existing tag to recover**. The workflow rebuilds that tagged commit, never moves the tag, creates a missing GitHub Release, adds only a missing userscript asset, and publishes an existing draft.
 - The bump dropdown is ignored when an existing tag is supplied. Do not select a new bump for recovery.
 - Check that the tag's version matches `package.json` at that tag and that the tagged commit is contained in `main`.
 - If a GitHub Release exists but its tag is missing, stop and investigate; do not recreate or guess the tag.
