@@ -15,17 +15,21 @@ A template for building userscripts with TypeScript: modular, type-safe, tested 
 - **Modern tooling** — ESLint, Prettier, Husky, and GitHub Actions already wired up.
 - **Tree-shaking** — unused code is stripped out, so importing libraries doesn't bloat the userscript.
 - **Maintainability** — clear structure plus types means you can come back months later and still understand what you wrote.
-- **Userscript metadata** — injected from `meta.json`, so your script's name, version, and permissions live in one place.
+- **Userscript metadata** — injected from `meta.json`; the script's version comes from `package.json` so it has one source of truth.
 
 ## Installation
 
-Download the latest built userscript from the [GitHub Releases](https://github.com/matthiasseghers/typescript-userscript-template/releases/latest) page and install it in your userscript manager.
+This repository is a **template**, not a prebuilt userscript distribution. Create a repository with **Use this template**, clone it, and run `npm run setup` to configure your own userscript project.
 
-*(After running setup, your releases live at `https://github.com/<your-username>/<your-repo>/releases/latest`.)*
+After setup, you can install the latest published userscript from your project's **Releases** page:
 
-> **Note:** `dist/` is gitignored — builds are attached as release artifacts, not committed to the repo.
+```text
+https://github.com/<your-username>/<your-repo>/releases/latest/download/userscript.user.js
+```
 
-Prefer to build it yourself? Clone the repo, run `npm install && npm run build`, and install `dist/userscript.user.js` — see [docs/DEVELOPING.md](docs/DEVELOPING.md).
+The template repository's own releases contain template source snapshots; they do not include a built userscript. You can also build your configured project locally with `npm install && npm run build` and install `dist/userscript.user.js` — see [docs/DEVELOPING.md](docs/DEVELOPING.md).
+
+> **Note:** `dist/` is gitignored — userscript builds are attached to releases in projects created from this template, not committed to the repo.
 
 ## Using This Template
 
@@ -51,8 +55,9 @@ Running `npm run setup` launches an interactive wizard that configures the templ
 
 - Asks for your userscript name, description, author, GitHub username, and repository name
 - Confirms your inputs before making any changes — restarts if anything looks wrong
-- Patches `package.json`, `meta.json`, `package-lock.json`, and `README.md` with your details
-- Resets `meta.json`, `package.json`, and `package-lock.json` to version `0.1.0` so your project starts its own version line
+- Patches `package.json`, `meta.json`, and `README.md` with your details
+- Changes `package.json` `projectMode` from `template` to `userscript`
+- Resets `package.json` to `0.1.0`; `npm install` synchronizes `package-lock.json`, and the build injects that version into the userscript metadata
 - Deletes any `v*` tags inherited from the template (relevant when cloning with history)
 - Asks whether to keep a `templateProvenance` record in `package.json` — the template version you started from, used as the "since" marker when adopting template updates later
 - Runs `npm install` automatically
@@ -69,7 +74,7 @@ After setup completes, everything is configured and ready to go.
 │   ├── workflows/
 │   │   ├── ci.yml            # Continuous integration (lint, test, build)
 │   │   ├── security.yml      # Security scanning (CodeQL, npm audit, Semgrep)
-│   │   └── release.yml       # Bumps version, tags, builds, publishes GitHub Release
+│   │   └── release.yml       # Detects project mode, tags, builds/publishes the matching release
 │   └── dependabot.yml        # Weekly dependency updates
 ├── .husky/                   # Git hooks (run validate before commits)
 │   └── pre-commit
@@ -80,9 +85,7 @@ After setup completes, everything is configured and ready to go.
 │   └── TROUBLESHOOTING.md    # Common problems and fixes
 ├── scripts/
 │   ├── setup.js               # One-time setup wizard (self-deletes after running)
-│   ├── set-version.js         # Updates all project version files together
-│   ├── version-utils.js       # Shared version and project-root helpers
-│   ├── check-version-sync.js  # Verifies all project version fields agree
+│   ├── check-built-version.js # Verifies the built userscript uses package.json's version
 │   ├── check-grants.js        # Validates GM API grants in meta.json
 │   └── audit-gate.js          # Gates the security workflow's npm audit
 ├── src/
@@ -127,7 +130,6 @@ Edit `meta.json` to customize your userscript metadata:
 {
   "name": "My TypeScript Userscript",
   "namespace": "https://github.com/yourusername",
-  "version": "0.1.0",
   "description": "A userscript built with TypeScript",
   "author": "Your Name",
   "match": [
@@ -147,7 +149,7 @@ Edit `meta.json` to customize your userscript metadata:
 - `grant`: GM API permissions your script needs
 - `run-at`: When to run the script (`document-start`, `document-end`, or `document-idle`)
 - `connect`: (Optional) Domains allowed for `GM_xmlhttpRequest` cross-origin requests. Only add if you use `GM_xmlhttpRequest`. Example: `["api.example.com", "cdn.example.org"]`
-- `version`: **This is your userscript version** - what users see in Tampermonkey. The Release workflow bumps it automatically (see [docs/CI-CD.md](docs/CI-CD.md)); it starts at `0.1.0` after setup.
+- **Version:** stored only in `package.json`; Rollup injects it into the generated userscript. The Release workflow bumps it automatically (see [docs/CI-CD.md](docs/CI-CD.md)); it starts at `0.1.0` after setup.
 
 ### 3. Build Your Userscript
 
@@ -185,13 +187,13 @@ The full `GM_*` API is typed via `@types/tampermonkey` — autocomplete as you t
 
 ## Versioning
 
-The userscript version in `meta.json`, npm package version in `package.json`, and both version fields in `package-lock.json` stay synchronized. CI and `npm run validate` enforce this. Use `npm run set-version -- 1.2.3` to update all version files together; normal releases should use the gated Release workflow. The version starts at `0.1.0` after setup.
+`package.json` is the single source of truth for the project version. npm updates the corresponding root version fields in `package-lock.json`, and Rollup injects the package version into the generated userscript metadata. The build checks that the generated `@version` matches `package.json`. The version starts at `0.1.0` after setup.
 
-In this template repository, releases demonstrate the pipeline using the bundled example script — a fork's releases look exactly the same, with your own script.
+The separate `projectMode` property in `package.json` determines the release type: this repository is `template` mode, while the setup wizard switches a generated project to `userscript` mode. The release workflow detects this automatically; mode is never a release input.
 
 ## CI/CD
 
-Three GitHub Actions workflows ship with the template: **CI** (audit, lint, test, coverage thresholds, version checks, and build on every push/PR), **Security** (CodeQL, Semgrep, npm audit — push/PR and weekly), and **Release** (manual, verifies the triggering commit on `main`, synchronizes versions, tags, builds, and publishes a GitHub Release). Full details and recovery: [docs/CI-CD.md](docs/CI-CD.md).
+Three GitHub Actions workflows ship with the template: **CI** (audit, lint, test, coverage thresholds, and build metadata validation on every push/PR), **Security** (CodeQL, Semgrep, npm audit — push/PR and weekly), and **Release** (manual version bumps, automatic version-tag releases, and recovery of existing tags). Release mode is detected from `package.json`: template mode publishes the template source; userscript mode builds and attaches the userscript. Ordinary branch pushes never publish releases. Full details, recovery behaviour, and the release flow diagram: [docs/CI-CD.md](docs/CI-CD.md).
 
 ## Updating from Template
 

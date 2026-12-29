@@ -20,9 +20,6 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SCRIPTS_DIR = path.resolve(__dirname, '..', 'scripts');
 const SETUP_SCRIPT = path.join(SCRIPTS_DIR, 'setup.js');
-const SET_VERSION_SCRIPT = path.join(SCRIPTS_DIR, 'set-version.js');
-const CHECK_VERSION_SYNC_SCRIPT = path.join(SCRIPTS_DIR, 'check-version-sync.js');
-const VERSION_UTILS_SCRIPT = path.join(SCRIPTS_DIR, 'version-utils.js');
 
 const BASE_ANSWERS = ['My Script', 'A cool script', 'Test Author', 'testuser', 'my-script', 'y'];
 const KEEP_PROVENANCE_ANSWERS = [...BASE_ANSWERS, 'y'];
@@ -75,7 +72,8 @@ function fixturePackageJson() {
   return JSON.stringify(
     {
       name: 'typescript-userscript-template',
-      version: '4.0.0',
+      version: '4.2.0',
+      projectMode: 'template',
       description: 'A template for building userscripts with TypeScript',
       type: 'module',
       scripts: {
@@ -83,9 +81,8 @@ function fixturePackageJson() {
         test: 'vitest run',
         lint: 'eslint "src/**/*.ts"',
         'check-grants': 'node scripts/check-grants.js',
-        'check-version-sync': 'node scripts/check-version-sync.js',
         validate:
-          'npm run lint && npm run type-check && npm run test && npm run check-grants && npm run check-version-sync && npm run build',
+          'npm run lint && npm run type-check && npm run test && npm run check-grants && npm run build',
         setup: 'node scripts/setup.js',
       },
       author: '',
@@ -105,7 +102,6 @@ function fixtureMetaJson() {
     {
       name: 'My TypeScript Userscript',
       namespace: 'https://github.com/yourusername',
-      version: '4.2.0',
       description: 'A userscript built with TypeScript',
       author: 'Your Name',
       match: ['https://example.com/*'],
@@ -137,9 +133,9 @@ function setupFixtures() {
     JSON.stringify(
       {
         name: 'typescript-userscript-template',
-        version: '4.0.0',
+        version: '4.2.0',
         lockfileVersion: 3,
-        packages: { '': { name: 'typescript-userscript-template', version: '4.0.0' } },
+        packages: { '': { name: 'typescript-userscript-template', version: '4.2.0' } },
       },
       null,
       2
@@ -155,9 +151,10 @@ function setupFixtures() {
 
   // Copy the real scripts so we test the actual code
   fs.copyFileSync(SETUP_SCRIPT, path.join(tmpDir, 'scripts', 'setup.js'));
-  fs.copyFileSync(SET_VERSION_SCRIPT, path.join(tmpDir, 'scripts', 'set-version.js'));
-  fs.copyFileSync(CHECK_VERSION_SYNC_SCRIPT, path.join(tmpDir, 'scripts', 'check-version-sync.js'));
-  fs.copyFileSync(VERSION_UTILS_SCRIPT, path.join(tmpDir, 'scripts', 'version-utils.js'));
+  fs.copyFileSync(
+    path.join(SCRIPTS_DIR, 'check-built-version.js'),
+    path.join(tmpDir, 'scripts', 'check-built-version.js')
+  );
 }
 
 function runSetup(answers: string[]) {
@@ -193,10 +190,8 @@ describe('setup.js', () => {
     expect(fs.existsSync(path.join(tmpDir, 'scripts', 'check-grants.js'))).toBe(true);
   });
 
-  it('should keep version management scripts (release tooling)', () => {
-    expect(fs.existsSync(path.join(tmpDir, 'scripts', 'set-version.js'))).toBe(true);
-    expect(fs.existsSync(path.join(tmpDir, 'scripts', 'check-version-sync.js'))).toBe(true);
-    expect(fs.existsSync(path.join(tmpDir, 'scripts', 'version-utils.js'))).toBe(true);
+  it('should keep the built-version check used by production builds', () => {
+    expect(fs.existsSync(path.join(tmpDir, 'scripts', 'check-built-version.js'))).toBe(true);
   });
 
   it('should keep the check-grants script in package.json', () => {
@@ -204,10 +199,9 @@ describe('setup.js', () => {
     expect(pkg.scripts).toHaveProperty('check-grants');
   });
 
-  it('should keep check-grants and version sync in the validate script chain', () => {
+  it('should keep check-grants in the validate script chain', () => {
     const pkg = readTmpJson('package.json');
     expect(pkg.scripts.validate).toContain('check-grants');
-    expect(pkg.scripts.validate).toContain('check-version-sync');
   });
 
   it('should keep check-grants in the husky pre-commit hook', () => {
@@ -222,19 +216,17 @@ describe('setup.js', () => {
     expect(fs.existsSync(path.join(tmpDir, 'MIGRATION_GUIDE.md'))).toBe(false);
   });
 
-  it('should reset all project version files to 0.1.0', () => {
+  it('should reset package.json and leave userscript metadata version to the build', () => {
     const meta = readTmpJson('meta.json');
     const pkg = readTmpJson('package.json');
-    const lock = readTmpJson('package-lock.json');
-    expect(meta.version).toBe('0.1.0');
+    expect(Object.prototype.hasOwnProperty.call(meta, 'version')).toBe(false);
     expect(pkg.version).toBe('0.1.0');
-    expect(lock.version).toBe('0.1.0');
-    expect(lock.packages[''].version).toBe('0.1.0');
   });
 
   it('should remove the userscript key and patch identity', () => {
     const pkg = readTmpJson('package.json');
     expect(pkg.userscript).toBeUndefined();
+    expect(pkg.projectMode).toBe('userscript');
     expect(pkg.name).toBe('my-script');
     expect(pkg.repository.url).toBe('https://github.com/testuser/my-script');
     expect(pkg.scripts.setup).toBeUndefined();
@@ -272,8 +264,8 @@ describe('setup.js provenance opt-out', () => {
     expect(pkg.name).toBe('my-script');
   });
 
-  it('should still reset meta.json version to 0.1.0', () => {
+  it('should not add a version field to meta.json', () => {
     const meta = readTmpJson('meta.json');
-    expect(meta.version).toBe('0.1.0');
+    expect(Object.prototype.hasOwnProperty.call(meta, 'version')).toBe(false);
   });
 });

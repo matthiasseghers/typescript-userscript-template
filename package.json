@@ -7,7 +7,7 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "build": "rollup -c --environment BUILD:production",
+    "build": "rollup -c --environment BUILD:production && node scripts/check-built-version.js",
     "watch": "rollup -c -w",
     "dev": "rollup -c -w --environment BUILD:development",
     "test": "vitest run",
@@ -23,11 +23,9 @@
     "check-grants": "node scripts/check-grants.js",
     "check-duplicates": "jscpd",
     "type-check": "tsc --project tsconfig.test.json",
-    "validate": "npm run lint && npm run lint:scripts && npm run format:check && npm run type-check && npm run test && npm run check-grants && npm run check-version-sync && npm run check-duplicates && npm run build",
+    "validate": "npm run lint && npm run lint:scripts && npm run format:check && npm run type-check && npm run test && npm run check-grants && npm run check-duplicates && npm run build",
     "prepare": "husky || true",
-    "setup": "node scripts/setup.js",
-    "set-version": "node scripts/set-version.js",
-    "check-version-sync": "node scripts/check-version-sync.js"
+    "setup": "node scripts/setup.js"
   },
   "keywords": [
     "userscript",
@@ -70,5 +68,6 @@
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.0.3",
     "tslib": "^2.8.1"
-  }
+  },
+  "projectMode": "template"
 }

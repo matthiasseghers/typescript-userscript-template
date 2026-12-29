@@ -38,11 +38,10 @@ The reasons are the ones listed in the README: type safety, modularity, tests, t
 
 3. **Configure metadata**
    
-   Adjust `meta.json`'s `match` and `grant` for your target site:
+   Adjust `meta.json`'s `match` and `grant` for your target site. The userscript version is managed in `package.json` and injected during the build:
    ```json
    {
      "name": "Your Userscript Name",
-     "version": "0.1.0",
      "description": "...",
      "author": "Your Name",
      "match": ["https://example.com/*"],

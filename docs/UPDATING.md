@@ -42,7 +42,7 @@ When an in-place update isn't enough — major template jumps, a fork history yo
    - `tests/` — your own tests (skip the template's example tests if your `src/` no longer matches them)
    - `meta.json` identity fields — `name`, `match`, `grant`, `connect`, `run-at`
    - `package.json` identity — `name`, `description`, `author`, `repository.url`, plus any runtime dependencies you added
-3. **Restore your version train**: setup resets `meta.json` to `0.1.0`, but an existing userscript with installed users must not ship a lower version — Tampermonkey refuses downgrades and your users would stop receiving updates. Set `meta.json`'s `version` to your last released version (or one patch above) before your first release from the new repository.
+3. **Restore your version train**: setup resets `package.json` to `0.1.0`, but an existing userscript with installed users must not ship a lower version — Tampermonkey refuses downgrades and your users would stop receiving updates. Set `package.json`'s `version` to your last released version (or one patch above) before your first release from the new repository.
 4. Rename the old repository (e.g. append `-old`) instead of deleting it — the rename preserves your users' install/update URLs via GitHub's redirect and keeps the old history, tags, and issues as an archive.
 5. Push, let CI go green, then release with the Release workflow (`bump=patch` continues your version train).
 
