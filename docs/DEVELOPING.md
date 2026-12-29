@@ -179,7 +179,7 @@ The template includes ESLint and Prettier:
 | Command | What it does |
 |---|---|
 | **Setup (one-time)** | |
-| `npm run setup` | Interactive project setup wizard — configures all files, records template provenance, and installs dependencies. Self-deletes after running. |
+| `npm run setup` | **Template repository only:** interactive one-time setup wizard. It configures a generated project and removes itself; it is not available after setup. |
 | **Build** | |
 | `npm run build` | Build the userscript for production (no sourcemaps); verifies its metadata version matches `package.json` |
 | `npm run dev` | Watch mode for development (with inline sourcemaps) |
