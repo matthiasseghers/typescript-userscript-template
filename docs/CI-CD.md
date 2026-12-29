@@ -34,7 +34,7 @@ The `projectMode` property in `package.json` determines what a release publishes
 
 | `projectMode` | Release contents |
 |---|---|
-| `template` | A GitHub Release for the template source. No userscript is built or attached. |
+| `template` | A GitHub Release for the template source. No userscript metadata checks or userscript build are run, and no userscript asset is added. |
 | `userscript` | A GitHub Release with the built `userscript.user.js` asset. |
 
 The template repository starts with `"projectMode": "template"`. The setup wizard changes it to `"userscript"` when it turns a template copy into a userscript project. There is no release-time conversion or mode selector.
@@ -120,7 +120,7 @@ A tag must exist and point to a commit contained in `main`. If a GitHub Release 
 
 ### What the workflow validates
 
-All release paths validate the tag format and ensure the tag version matches `package.json` at that tag. They also require the tagged commit to be contained in `main`, install the dependencies from that commit, and run the release checks and tests. Only `userscript` mode builds the userscript, whose generated `@version` is checked against `package.json`.
+All release paths validate the tag format and ensure the tag version matches `package.json` at that tag. They also require the tagged commit to be contained in `main`, install the dependencies from that commit, and run the release checks and tests. Only `userscript` mode reads `meta.json` for grant validation and builds the userscript; its generated `@version` is checked against `package.json`. Template mode does not read userscript metadata.
 
 For new releases, the workflow also prevents a package version that is behind the latest existing version tag. The detected mode and whether it came from `package.json` or the legacy fallback are shown in the run summary. Invalid or missing mode values on new commits fail safely; the workflow never guesses between template and userscript mode.
 
