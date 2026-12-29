@@ -81,7 +81,7 @@ flowchart TD
    - **major**: `0.1.0 → 1.0.0`
 5. Leave the existing-tag field empty and run the workflow.
 
-The workflow reads the current `projectMode` and version from `main`, updates `package.json` and `package-lock.json` with `npm version`, commits the version bump, and creates and pushes the matching `vX.Y.Z` tag. It then continues through the shared release pipeline in the same run.
+The workflow reads the current `projectMode` and version from `main`, updates `package.json` and `package-lock.json` with `npm version`, commits the version bump, and creates the matching `vX.Y.Z` tag. It pushes the branch commit and tag atomically: if `main` moved or the tag already exists remotely, neither ref is updated. It then continues through the shared release pipeline in the same run.
 
 The workflow-created tag uses `GITHUB_TOKEN`, which does not start another Actions workflow. The current run therefore performs the release itself; it does not depend on a second tag-push run.
 
