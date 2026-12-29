@@ -74,7 +74,8 @@ After setup completes, everything is configured and ready to go.
 │   ├── workflows/
 │   │   ├── ci.yml            # Continuous integration (lint, test, build)
 │   │   ├── security.yml      # Security scanning (CodeQL, npm audit, Semgrep)
-│   │   └── release.yml       # Detects project mode, tags, builds/publishes the matching release
+│   │   ├── release.yml       # Detects project mode, tags, builds/publishes the matching release
+│   │   └── setup-wizard-check.yml # Template-only validation of the generated project
 │   └── dependabot.yml        # Weekly dependency updates
 ├── .husky/                   # Git hooks (run validate before commits)
 │   └── pre-commit
@@ -193,7 +194,7 @@ The separate `projectMode` property in `package.json` determines the release typ
 
 ## CI/CD
 
-Three GitHub Actions workflows ship with the template: **CI** (audit, lint, test, coverage thresholds, and build metadata validation on every push/PR), **Security** (CodeQL, Semgrep, npm audit — push/PR and weekly), and **Release** (manual version bumps, automatic version-tag releases, and recovery of existing tags). Release mode is detected from `package.json`: template mode publishes the template source; userscript mode builds and attaches the userscript. Ordinary branch pushes never publish releases. Full details, recovery behaviour, and the release flow diagram: [docs/CI-CD.md](docs/CI-CD.md).
+Three user-facing GitHub Actions workflows are retained in projects created from the template: **CI** (audit, lint, test, coverage thresholds, and build metadata validation on every push/PR), **Security** (CodeQL, Semgrep, npm audit — push/PR and weekly), and **Release** (manual version bumps, automatic version-tag releases, and recovery of existing tags). The template repository also has a **Setup wizard check** workflow that exercises the one-time setup process and validates the resulting userscript project; the setup wizard removes that template-only workflow from generated projects. Release mode is detected from `package.json`: template mode publishes the template source; userscript mode builds and attaches the userscript. Ordinary branch pushes never publish releases. Full details, recovery behaviour, and the release flow diagram: [docs/CI-CD.md](docs/CI-CD.md).
 
 ## Updating from Template
 
