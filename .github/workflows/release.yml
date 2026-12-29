@@ -211,9 +211,12 @@ jobs:
           npm run lint:scripts
           npm run format:check
           npm run type-check
-          npm run check-grants
           npm run check-duplicates
           npm run test:coverage
+
+      - name: Validate userscript grants
+        if: steps.release.outputs.mode == 'userscript'
+        run: npm run check-grants
 
       - name: Build userscript
         if: steps.release.outputs.mode == 'userscript'
