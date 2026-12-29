@@ -28,6 +28,8 @@ This guide explains the CI and security workflows, how releases are created, how
 
 Ordinary branch pushes, including pushes to `main`, run CI but do not publish a release.
 
+The template repository also has **`.github/workflows/setup-wizard-check.yml`**, a template-only workflow that runs the real setup wizard in a disposable checkout and validates the generated userscript project. The setup wizard removes this workflow from generated repositories, so adopters only retain the three workflows described above.
+
 ## Project mode
 
 The `projectMode` property in `package.json` determines what a release publishes:
