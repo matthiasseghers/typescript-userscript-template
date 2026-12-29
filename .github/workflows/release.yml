@@ -144,7 +144,7 @@ jobs:
             exit 1
           fi
 
-          MODE=$(node -p "require('./package.json').projectMode ?? ''")
+          MODE=$(node -e "const p = require('./package.json'); if (Object.hasOwn(p, 'projectMode')) process.stdout.write(String(p.projectMode));")
           MODE_SOURCE="package.json"
           if [ -z "$MODE" ]; then
             # Historical releases were userscripts before projectMode existed.
