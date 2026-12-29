@@ -21,16 +21,16 @@ Then check the [template repository](https://github.com/matthiasseghers/typescri
 ```bash
 git remote add template https://github.com/matthiasseghers/typescript-userscript-template.git
 git fetch template
-git checkout template/main -- .github/workflows rollup.config.js eslint.config.js tsconfig.json vitest.config.ts scripts/
+git checkout template/main -- .github/workflows/ci.yml .github/workflows/security.yml .github/workflows/release.yml rollup.config.js eslint.config.js tsconfig.json vitest.config.ts scripts/check-built-version.js scripts/check-grants.js
 ```
 
-This pulls whole files, which is safe when you never customized them. For a single fix, use `git cherry-pick <commit-sha>` instead.
+This pulls only the template-owned files that survive setup. Do not copy the whole `.github/workflows/` or `scripts/` directories: they also contain setup-only files (`setup-wizard-check.yml`, `setup.js`, and `README.template.md`) that are intentionally removed from generated projects. For a single fix, use `git cherry-pick <commit-sha>` instead.
 
 > **Note:** GitHub's **Sync fork** button only exists on true forks. Repos created via **Use this template** are independent repositories, so the git remote recipe above is the reliable update path.
 
 | Template-owned (safe to pull wholesale) | Yours (never touched by updates) |
 |---|---|
-| `.github/workflows/`, `scripts/`, `rollup.config.js`, `eslint.config.js`, `tsconfig.json`, `vitest.config.ts`, `.prettierrc`, `.jscpd.json` | `src/`, `tests/`, `meta.json`, `README.md`, `package.json` identity fields |
+| `.github/workflows/ci.yml`, `.github/workflows/security.yml`, `.github/workflows/release.yml`, `scripts/check-built-version.js`, `scripts/check-grants.js`, `rollup.config.js`, `eslint.config.js`, `tsconfig.json`, `vitest.config.ts`, `.prettierrc`, `.jscpd.json` | `src/`, `tests/`, `meta.json`, `README.md`, `package.json` identity and project configuration |
 
 ### Starting fresh instead
 
