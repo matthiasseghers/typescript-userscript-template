@@ -34,7 +34,7 @@ The `projectMode` property in `package.json` determines what a release publishes
 
 | `projectMode` | Release contents |
 |---|---|
-| `template` | A GitHub Release for the template source. No built userscript is attached. |
+| `template` | A GitHub Release for the template source. No userscript is built or attached. |
 | `userscript` | A GitHub Release with the built `userscript.user.js` asset. |
 
 The template repository starts with `"projectMode": "template"`. The setup wizard changes it to `"userscript"` when it turns a template copy into a userscript project. There is no release-time conversion or mode selector.
@@ -63,10 +63,11 @@ flowchart TD
     D --> H[Shared release pipeline]
     F --> H
     H --> I[Read projectMode from tagged commit]
-    I --> J[Validate, test, and build]
+    I --> J[Run checks and tests]
     J --> K{Project mode?}
     K -->|template| L[Create template GitHub Release]
-    K -->|userscript| M[Create or complete release and attach userscript]
+    K -->|userscript| M[Build userscript, then create or complete release]
+    M --> N[Attach missing userscript asset]
 ```
 
 ### 1. Create a new release manually
@@ -105,7 +106,7 @@ To recover an incomplete release:
 3. Enter the existing tag (for example, `v1.2.3`) in the **Existing tag to recover** field.
 4. Run the workflow.
 
-The workflow checks out the existing tag and never creates, moves, or changes it. It then checks the corresponding GitHub Release:
+The workflow fetches the exact remote tag, checks it out, and never creates, moves, or changes the tag. A failed fetch stops the run; it never falls back to a possibly stale local tag. It then checks the corresponding GitHub Release:
 
 - If no GitHub Release exists, it creates one.
 - If a userscript release exists but its `userscript.user.js` asset is missing, it attaches the missing asset.
@@ -113,15 +114,15 @@ The workflow checks out the existing tag and never creates, moves, or changes it
 - If the release is a draft, it publishes it after completing any missing asset step.
 - If the release is already complete, it makes no changes.
 
-A recovery run does not bump the version. It rebuilds from the tagged commit, not from current `main`.
+A recovery run does not bump the version. It rebuilds from the tagged commit, not from current `main`. Template releases do not build a userscript; userscript releases do.
 
 A tag must exist and point to a commit contained in `main`. If a GitHub Release appears to exist without a corresponding tag, stop and investigate rather than guessing which commit should be released.
 
 ### What the workflow validates
 
-All release paths validate the tag format and ensure the tag version matches `package.json` at that tag. They also require the tagged commit to be contained in `main`, install the dependencies from that commit, run the release checks and tests, and build the project.
+All release paths validate the tag format and ensure the tag version matches `package.json` at that tag. They also require the tagged commit to be contained in `main`, install the dependencies from that commit, and run the release checks and tests. Only `userscript` mode builds the userscript, whose generated `@version` is checked against `package.json`.
 
-The detected mode and whether it came from `package.json` or the legacy fallback are shown in the run summary. Invalid or missing mode values on new commits fail safely; the workflow never guesses between template and userscript mode.
+For new releases, the workflow also prevents a package version that is behind the latest existing version tag. The detected mode and whether it came from `package.json` or the legacy fallback are shown in the run summary. Invalid or missing mode values on new commits fail safely; the workflow never guesses between template and userscript mode.
 
 ## CLI
 
