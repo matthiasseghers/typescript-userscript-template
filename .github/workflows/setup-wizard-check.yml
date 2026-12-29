@@ -75,8 +75,8 @@ jobs:
             if (meta.name !== 'My Script') fail('meta name should be patched');
           "
 
-      - name: Build userscript
-        run: npm run build
+      - name: Validate generated userscript project
+        run: npm run validate
 
       - name: Verify build output
         run: test -f dist/userscript.user.js
