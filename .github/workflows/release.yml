@@ -231,7 +231,12 @@ jobs:
           RELEASE_ID=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
             --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n 1 || true)
 
+          RELEASE_CREATED=false
+          ASSET_ADDED=false
+          WAS_DRAFT=false
+
           if [ -z "$RELEASE_ID" ]; then
+            RELEASE_CREATED=true
             gh release create "$TAG" --title "$TAG" --generate-notes
             RELEASE_ID=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
               --jq ".[] | select(.tag_name == \"$TAG\") | .id" | head -n 1)
